@@ -99,7 +99,10 @@ Renovate proposes new Network releases from Ubiquiti's feed, and every image and
 - backup, and restore into an empty installation
 - in-place migration from Network 10.6 with MongoDB 8
 
-Merge a new release only when CI is green: Ubiquiti does not test the standalone mode in every release. 11.0.104 fails to start in it.
+A new Network release can break this setup, because Ubiquiti only supports Network 11 on UniFi OS. For example, 11.0.104 crashes at startup here. When Renovate proposes a release:
+
+- CI is green: merge it.
+- CI is red: keep the current version and wait for the next one.
 
 ## Licence
 

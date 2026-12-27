@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniFi Network</title>
+<style>
+  :root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif; }
+  body { min-height: 100vh; margin: 0; display: grid; place-items: center; }
+  form { width: min(20rem, 90vw); display: grid; gap: .9rem; }
+  h1 { font-size: 1.3rem; margin: 0 0 .4rem; }
+  label { display: grid; gap: .25rem; }
+  label.remember { display: flex; gap: .5rem; align-items: center; }
+  input:not([type=checkbox]), button { font: inherit; padding: .55rem .7rem; border-radius: .4rem; border: 1px solid #8889; }
+  button { background: #006fff; color: #fff; border: 0; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  [role=alert] { color: #e0383e; margin: 0; min-height: 1.5em; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<form id="login">
+  <h1>UniFi Network</h1>
+  <label>Username <input name="username" autocomplete="username" required autofocus></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+  <label id="code" hidden>Two-factor code <input name="ubic_2fa_token" inputmode="numeric" autocomplete="one-time-code"></label>
+  <label class="remember"><input name="remember" type="checkbox"> Stay signed in</label>
+  <button>Sign in</button>
+  <p role="alert"></p>
+</form>
+<script>
+  const form = document.getElementById("login");
+  const alertBox = form.querySelector("[role=alert]");
+  const button = form.querySelector("button");
+  const code = document.getElementById("code");
+  const messages = {
+    "api.err.Invalid": "Wrong username or password.",
+    "api.err.Ubic2faTokenRequired": "Enter your two-factor code.",
+    "api.err.Invalid2FAToken": "Wrong two-factor code.",
+  };
+
+  function destination() {
+    const url = new URL(new URLSearchParams(location.search).get("redirect") || "/manage", location.origin);
+    const loops = url.pathname.startsWith("/manage/account/login");
+    return url.origin === location.origin && !loops ? url.pathname + url.search + url.hash : "/manage";
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    alertBox.textContent = "";
+    const body = { username: form.username.value, password: form.password.value, remember: form.remember.checked, strict: true };
+    if (form.ubic_2fa_token.value) body.ubic_2fa_token = form.ubic_2fa_token.value;
+    try {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (response.ok) return location.replace(destination());
+      const error = (await response.json().catch(() => null))?.meta?.msg;
+      if (error === "api.err.Ubic2faTokenRequired") {
+        code.hidden = false;
+        form.ubic_2fa_token.focus();
+      }
+      alertBox.textContent = messages[error] || `Sign-in failed (${error || response.status}).`;
+    } catch {
+      alertBox.textContent = "Network does not answer.";
+    }
+    button.disabled = false;
+  });
+</script>
+</body>
+</html>

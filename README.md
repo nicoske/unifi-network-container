@@ -22,12 +22,12 @@ browser ── 8443 ────────────────────
 
 These need UniFi OS (`unifi-core` and its companion services):
 
-- Ubiquiti account sign-in and Site Manager
+- Ubiquiti account sign-in and Site Manager: sign in with a local account
 - Alarm Manager, and the alerts it sends
 - Updates from the web interface
 - Protect, Access, Talk and other applications
 
-Network logs errors about ports 9080 and 11010 at startup: those are the missing services.
+The interface shows a notice about moving to UniFi OS Server. Network logs errors about ports 9080 and 11010 at startup: those are the missing services.
 
 ## Docker Compose
 
@@ -87,13 +87,14 @@ The PostgreSQL server must not be newer than the client tools in the image (18).
 
 - The build downloads the official `unifi` package from Ubiquiti and checks its SHA-256.
 - `rootfs/usr/local/bin/entrypoint` waits for PostgreSQL and starts Java in standalone mode with the PostgreSQL backend.
+- Network 11 has no sign-in form of its own, it relies on UniFi OS. `web/login.html` replaces it and uses the same `/api/login`.
 - Network starts a MongoDB for a moment on first start and when it restores a version 10 backup. It asks systemd for it through `sudo`; `rootfs/usr/local/bin/sudo` answers with the bundled `mongod`.
 
 ## Maintenance
 
 Renovate proposes new Network releases from Ubiquiti's feed, and every image and action by digest. CI builds the image and checks, on Compose and Kubernetes:
 
-- first setup, local login, a VLAN and the adoption of an emulated switch
+- first setup, sign-in page, local login, a VLAN and the adoption of an emulated switch
 - replacement of the containers
 - backup, and restore into an empty installation
 - in-place migration from Network 10.6 with MongoDB 8

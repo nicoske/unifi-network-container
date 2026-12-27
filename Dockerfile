@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 FROM postgres:18-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc AS postgres
 FROM eclipse-temurin:25-jre-noble@sha256:e1f573688f5faf6da5726c0edc3a52bfd8b160f512532ba3aa5a37a79d5c9ffb AS java
 
@@ -15,6 +15,11 @@ RUN set -eu; \
   echo "$UNIFI_SHA256  /unifi.deb" | sha256sum -c -; \
   test "$(dpkg-deb -f /unifi.deb Architecture)" = all; \
   dpkg-deb -x /unifi.deb /out
+COPY web/login.html /out/usr/lib/unifi/webapps/ROOT/app-unifi/login.html
+RUN set -eu; \
+  rules=/out/usr/lib/unifi/webapps/ROOT/WEB-INF/urlrewrite.xml; \
+  sed -i '0,/<urlrewrite>/s||<urlrewrite><rule><from>^/manage/account/login$</from><to last="true">/app-unifi/login.html</to></rule>|' "$rules"; \
+  grep -q '/app-unifi/login.html' "$rules"
 
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 RUN apt-get update \

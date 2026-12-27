@@ -1,0 +1,39 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:best-practices", ":semanticCommitTypeAll(build)", "schedule:weekly"],
+  timezone: "UTC",
+  customDatasources: {
+    unifi: {
+      defaultRegistryUrlTemplate: "https://fw-update.ubnt.com/api/firmware?filter=eq~~product~~unifi&filter=eq~~platform~~uos-deb13-amd64&filter=eq~~channel~~release&limit=100",
+      transformTemplates: [
+        '{"releases": [_embedded.firmware.{"version": $substringAfter(version, "v"), "digest": sha256_checksum, "releaseTimestamp": created}]}',
+      ],
+    },
+  },
+  customManagers: [
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^Dockerfile$/"],
+      matchStrings: ["ARG UNIFI_VERSION=(?<currentValue>\\S+)\\nARG UNIFI_SHA256=(?<currentDigest>[a-f0-9]{64})"],
+      depNameTemplate: "unifi-network",
+      datasourceTemplate: "custom.unifi",
+      versioningTemplate: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)-\\d+$",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^test/.+\\.sh$/", "/^kubernetes/.+\\.yaml$/"],
+      matchStrings: ["(?:python=|k3s=|imageName: )(?<depName>[a-z][\\w./-]+):(?<currentValue>[\\w.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"],
+      datasourceTemplate: "docker",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^test/.+\\.sh$/"],
+      matchStrings: ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\w+=(?<currentValue>\\S+)"],
+      extractVersionTemplate: "^v(?<version>.+)$",
+    },
+  ],
+  kubernetes: { managerFilePatterns: ["/^kubernetes/.+\\.yaml$/"] },
+  packageRules: [
+    { matchPackageNames: ["postgres", "ghcr.io/cloudnative-pg/postgresql"], groupName: "postgresql" },
+  ],
+}

@@ -1,0 +1,45 @@
+# Network 10 with an external MongoDB, as published by LinuxServer.io.
+name: unifi-migration
+services:
+  network10:
+    image: lscr.io/linuxserver/unifi-network-application:10.6.101-ls144@sha256:b6ce6968ee45705934f819157aebd1bb80af8ee3e7d6b3b06e010013553ab0e4
+    profiles: [v10]
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      MONGO_HOST: mongo
+      MONGO_PORT: "27017"
+      MONGO_USER: unifi
+      MONGO_PASS: lab
+      MONGO_DBNAME: unifi
+      MONGO_AUTHSOURCE: unifi
+    volumes: [config:/config]
+  network11:
+    image: unifi-network:local
+    profiles: [v11]
+    environment:
+      UNIFI_POSTGRESQL_HOST: postgres
+      UNIFI_POSTGRESQL_ADMIN_PASSWORD: lab
+    volumes:
+      - type: volume
+        source: config
+        target: /usr/lib/unifi/data
+        volume: { subpath: data }
+  mongo:
+    image: mongo:8.0@sha256:a41c17abd625b1417858c7c316906cf295f219a8d2fa19340b96be04b3233908
+    configs:
+      - source: mongo-init
+        target: /docker-entrypoint-initdb.d/init.js
+    volumes: [mongo:/data/db]
+  postgres:
+    image: postgres:18-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+    environment:
+      POSTGRES_USER: unifi_network_admin
+      POSTGRES_DB: unifi-network
+      POSTGRES_PASSWORD: lab
+    volumes: [postgres:/var/lib/postgresql]
+configs:
+  mongo-init:
+    content: |
+      db.getSiblingDB("unifi").createUser({user: "unifi", pwd: "lab", roles: ["unifi", "unifi_stat", "unifi_audit"].map(db => ({role: "dbOwner", db}))})
+volumes: {config: {}, mongo: {}, postgres: {}}

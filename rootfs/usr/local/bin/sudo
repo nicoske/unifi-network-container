@@ -1,0 +1,21 @@
+#!/bin/sh
+# Network runs "sudo <path>/systemctl start|stop unifi-mongodb" around its
+# migration from MongoDB. This does the same without systemd.
+set -eu
+db=/usr/lib/unifi/data/db
+log=/usr/lib/unifi/logs/mongod.log
+
+case "${1##*/} ${2:-} ${3:-}" in
+  "systemctl start unifi-mongodb")
+    mkdir -p "$db"
+    mongod --dbpath "$db" --port 27117 --bind_ip 127.0.0.1 --wiredTigerCacheSizeGB 0.25 --logpath "$log" --fork >/dev/null
+    ;;
+  "systemctl stop unifi-mongodb")
+    if [ -s "$db/mongod.lock" ]; then mongod --dbpath "$db" --shutdown >/dev/null; fi
+    ;;
+  "systemctl stop "*) ;;
+  *)
+    echo "unsupported: sudo $*" >&2
+    exit 1
+    ;;
+esac

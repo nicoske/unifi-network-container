@@ -1,0 +1,50 @@
+services:
+  network:
+    build: .
+    image: unifi-network:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      UNIFI_POSTGRESQL_HOST: postgres
+      UNIFI_POSTGRESQL_ADMIN_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    ports:
+      - "8080:8080/tcp"
+      - "8443:8443/tcp"
+      - "3478:3478/udp"
+      - "10001:10001/udp"
+    volumes:
+      - network:/usr/lib/unifi/data
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /usr/lib/unifi/logs:uid=1000,gid=1000
+      - /usr/lib/unifi/run:uid=1000,gid=1000
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 90s
+
+  postgres:
+    image: postgres:18-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: unifi_network_admin
+      POSTGRES_DB: unifi-network
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "unifi_network_admin", "-d", "unifi-network"]
+      interval: 5s
+      retries: 12
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password
+
+volumes:
+  network:
+  postgres:

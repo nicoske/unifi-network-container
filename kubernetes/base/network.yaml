@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: unifi-network
+spec:
+  replicas: 1
+  serviceName: unifi-network
+  selector:
+    matchLabels: &labels
+      app.kubernetes.io/name: unifi-network
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: network
+          image: unifi-network
+          env:
+            - name: UNIFI_POSTGRESQL_HOST
+              value: unifi-postgres
+            - name: UNIFI_POSTGRESQL_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: unifi-postgres
+                  key: password
+          ports:
+            - { name: https, containerPort: 8443 }
+            - { name: inform, containerPort: 8080 }
+            - { name: stun, containerPort: 3478, protocol: UDP }
+            - { name: discovery, containerPort: 10001, protocol: UDP }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          startupProbe:
+            exec: { command: [healthcheck] }
+            periodSeconds: 5
+            timeoutSeconds: 6
+            failureThreshold: 360
+          readinessProbe:
+            exec: { command: [healthcheck] }
+            periodSeconds: 15
+            timeoutSeconds: 6
+          livenessProbe:
+            tcpSocket: { port: inform }
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 200m, memory: 1Gi }
+            limits: { memory: 2Gi }
+          volumeMounts:
+            - { name: data, mountPath: /usr/lib/unifi/data }
+            - { name: scratch, mountPath: /usr/lib/unifi/logs, subPath: logs }
+            - { name: scratch, mountPath: /usr/lib/unifi/run, subPath: run }
+            - { name: scratch, mountPath: /tmp, subPath: tmp }
+      volumes:
+        - name: scratch
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 5Gi

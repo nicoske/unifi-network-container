@@ -1,0 +1,16 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: unifi-postgres
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
+  bootstrap:
+    initdb:
+      database: unifi-network
+      owner: unifi_network_admin
+      # Network also connects to the "postgres" database.
+      postInitSQL:
+        - GRANT CONNECT ON DATABASE postgres TO unifi_network_admin
+  storage:
+    size: 5Gi

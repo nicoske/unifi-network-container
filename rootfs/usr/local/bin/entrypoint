@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euo pipefail
+
+cd /usr/lib/unifi
+
+if [[ -n ${UNIFI_POSTGRESQL_ADMIN_PASSWORD_FILE:-} ]]; then
+  UNIFI_POSTGRESQL_ADMIN_PASSWORD=$(<"$UNIFI_POSTGRESQL_ADMIN_PASSWORD_FILE")
+  export UNIFI_POSTGRESQL_ADMIN_PASSWORD
+fi
+: "${UNIFI_POSTGRESQL_HOST:?is required}" "${UNIFI_POSTGRESQL_ADMIN_PASSWORD:?is required}"
+
+until pg_isready -q -h "$UNIFI_POSTGRESQL_HOST" -p "$UNIFI_POSTGRESQL_PORT"; do
+  echo "Waiting for PostgreSQL at $UNIFI_POSTGRESQL_HOST:$UNIFI_POSTGRESQL_PORT"
+  sleep 3
+done
+
+touch logs/server.log
+tail -n 0 -F logs/server.log logs/migration.log 2>/dev/null &
+
+read -ra opts <<< "${JAVA_OPTS:-}"
+exec java \
+  -Dfile.encoding=UTF-8 \
+  -Djava.awt.headless=true \
+  -Dunifi.core.enabled=false \
+  -Dunifi.mongodb.service.enabled=false \
+  -Dunifi.rmq.enabled=false \
+  -Dunifi.active.db.mode=postgresql \
+  -XX:+UseParallelGC \
+  -XX:+ExitOnOutOfMemoryError \
+  "${opts[@]}" \
+  --add-opens java.base/java.lang=ALL-UNNAMED \
+  --add-opens java.base/java.time=ALL-UNNAMED \
+  --add-opens java.base/sun.security.util=ALL-UNNAMED \
+  --add-opens java.base/java.io=ALL-UNNAMED \
+  --add-opens java.rmi/sun.rmi.transport=ALL-UNNAMED \
+  -jar lib/ace.jar

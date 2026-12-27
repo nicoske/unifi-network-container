@@ -35,5 +35,6 @@
   kubernetes: { managerFilePatterns: ["/^kubernetes/.+\\.yaml$/"] },
   packageRules: [
     { matchPackageNames: ["postgres", "ghcr.io/cloudnative-pg/postgresql"], groupName: "postgresql" },
+    { matchPackageNames: ["unifi-network"], matchDatasources: ["docker"], enabled: false },
   ],
 }

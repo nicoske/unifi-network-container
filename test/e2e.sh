@@ -52,8 +52,10 @@ if [[ $phase == first ]]; then
   post "create admin" /api/cmd/sitemgr '{"cmd":"add-default-admin","name":"labadmin","email":"lab@example.test","x_password":"lab-only-Passw0rd"}'
   post "finish setup" /api/cmd/system '{"cmd":"set-installed"}'
 fi
-grep -q 'id="login"' <<<"$(api "$base/manage/account/login?redirect=%2Fmanage")" || { echo "FAIL login page"; exit 1; }
-echo "ok   login page"
+if [[ $target != *network10* ]]; then
+  grep -q 'id="login"' <<<"$(api "$base/manage/account/login?redirect=%2Fmanage")" || { echo "FAIL login page"; exit 1; }
+  echo "ok   login page"
+fi
 post "local login" /api/login '{"username":"labadmin","password":"lab-only-Passw0rd"}'
 
 if [[ $phase == first ]]; then

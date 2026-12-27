@@ -15,7 +15,7 @@ docker compose up -d --no-build
 path=$(test/e2e.sh "$container" first | tee /dev/stderr | grep -o '/dl/backup/.*')
 docker exec "$container" curl -skf -b /tmp/jar "https://localhost:8443$path" > "$backup"
 
-docker compose up -d --force-recreate network
+docker compose up -d --no-build --force-recreate
 test/e2e.sh "$container" again
 
 docker rm -f "switch-$container" >/dev/null

@@ -34,3 +34,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build -t unifi-network:local .
       - run: test/migration.sh
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t unifi-network:local .
+      - run: >-
+          docker build -t unifi-network:previous
+          --build-arg UNIFI_VERSION=11.1.61-38169-1
+          --build-arg UNIFI_SHA256=3f83b641128fac9f8ef7516ad2d42cb7d329a5b88ce7cba7689bb0fd733ba1c2 .
+      - run: test/upgrade.sh

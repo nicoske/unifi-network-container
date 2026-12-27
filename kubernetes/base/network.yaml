@@ -34,6 +34,8 @@ spec:
                 secretKeyRef:
                   name: unifi-postgres
                   key: password
+            - name: UNIFI_MONGODB_URL
+              value: mongodb://unifi-mongodb:27017
           ports:
             - { name: https, containerPort: 8443 }
             - { name: inform, containerPort: 8080 }

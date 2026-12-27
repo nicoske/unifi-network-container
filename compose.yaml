@@ -8,6 +8,7 @@ services:
         condition: service_healthy
     environment:
       UNIFI_POSTGRESQL_HOST: postgres
+      UNIFI_MONGODB_URL: mongodb://mongodb:27017
       UNIFI_POSTGRESQL_ADMIN_PASSWORD_FILE: /run/secrets/postgres_password
     secrets: [postgres_password]
     ports:
@@ -40,6 +41,12 @@ services:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "unifi_network_admin", "-d", "unifi-network"]
       interval: 5s
       retries: 12
+
+  mongodb:
+    image: mongo:8.0@sha256:a41c17abd625b1417858c7c316906cf295f219a8d2fa19340b96be04b3233908
+    restart: unless-stopped
+    command: ["--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    tmpfs: [/data/db, /data/configdb]
 
 secrets:
   postgres_password:

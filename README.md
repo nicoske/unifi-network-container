@@ -1,12 +1,12 @@
 # UniFi Network container
 
-UniFi Network 11 as a plain container next to a standard PostgreSQL, for Docker Compose and Kubernetes.
+UniFi Network 11 as a plain container next to a standard PostgreSQL and a small MongoDB, for Docker Compose and Kubernetes.
 It runs without UniFi OS Server, systemd or any privilege.
 
 ```
-devices ── 8080 inform, 3478/udp STUN ──┐
-                                        ├── network (Java) ── postgres
-browser ── 8443 ────────────────────────┘
+devices ── 8080 inform, 3478/udp STUN ──┐                    ┌── postgres (all data)
+                                        ├── network (Java) ──┤
+browser ── 8443 ────────────────────────┘                    └── mongodb  (upgrades only)
 ```
 
 | | |
@@ -15,6 +15,7 @@ browser ── 8443 ────────────────────
 | Kubernetes | passes the `restricted` Pod Security Standard |
 | Architectures | amd64, arm64 |
 | State | PostgreSQL, plus one volume at `/usr/lib/unifi/data` |
+| MongoDB | empty and without a volume, Network uses it only while it installs, upgrades or restores a version 10 backup |
 
 **Ubiquiti does not support this setup.** It ships Network 11 for UniFi OS only. The application still has a standalone mode, and this image uses it.
 
@@ -65,7 +66,7 @@ Expose the `unifi-network` Service with your load balancer. Run one replica only
 
 Take a backup first. Network 11 changes the ID of every object and resets statistics.
 
-- **External MongoDB** (such as the LinuxServer.io image): stop Network 10, mount its `data` directory at `/usr/lib/unifi/data` and keep MongoDB reachable for the first start. Network migrates itself. MongoDB can go afterwards.
+- **External MongoDB** (such as the LinuxServer.io image): stop Network 10, mount its `data` directory at `/usr/lib/unifi/data` and leave `UNIFI_MONGODB_URL` unset: Network finds the old MongoDB in its own settings and migrates itself. Then set `UNIFI_MONGODB_URL` to the empty MongoDB; the old one can go.
 - **Any other installation**: restore a `.unf` backup in the setup wizard.
 
 To go back, start Network 10 on a copy of the data directory and MongoDB taken before the move.
@@ -79,6 +80,7 @@ To go back, start Network 10 on a copy of the data directory and MongoDB taken b
 | `UNIFI_POSTGRESQL_DB_NAME` | `unifi-network` |
 | `UNIFI_POSTGRESQL_ADMIN_USER` | `unifi_network_admin` |
 | `UNIFI_POSTGRESQL_ADMIN_PASSWORD` or `…_PASSWORD_FILE` | required |
+| `UNIFI_MONGODB_URL` | required, such as `mongodb://mongodb:27017` |
 | `JAVA_OPTS` | `-Xmx1024M` |
 
 The PostgreSQL server must not be newer than the client tools in the image (18).
@@ -88,7 +90,7 @@ The PostgreSQL server must not be newer than the client tools in the image (18).
 - The build downloads the official `unifi` package from Ubiquiti and checks its SHA-256.
 - `rootfs/usr/local/bin/entrypoint` waits for PostgreSQL and starts Java in standalone mode with the PostgreSQL backend.
 - Network 11 has no sign-in form of its own, it relies on UniFi OS. `web/login.html` replaces it and uses the same `/api/login`.
-- Network starts a MongoDB for a moment on first start and when it restores a version 10 backup. It asks systemd for it through `sudo`; `rootfs/usr/local/bin/sudo` answers with the bundled `mongod`.
+- Network asks systemd, through `sudo`, to start and stop MongoDB around its migration. `rootfs/usr/local/bin/sudo` accepts these calls and does nothing: MongoDB runs in its own container.
 
 ## Maintenance
 
@@ -97,6 +99,7 @@ Renovate proposes new Network releases from Ubiquiti's feed, and every image and
 - first setup, sign-in page, local login, a VLAN and the adoption of an emulated switch
 - replacement of the containers
 - backup, and restore into an empty installation
+- upgrade from 11.1.61
 - in-place migration from Network 10.6 with MongoDB 8
 
 A new Network release can break this setup, because Ubiquiti only supports Network 11 on UniFi OS. For example, 11.0.104 crashes at startup here. When Renovate proposes a release:

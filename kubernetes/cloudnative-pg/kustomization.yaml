@@ -4,13 +4,20 @@ resources:
   - ../base
   - cluster.yaml
 patches:
-  - target:
+  - patch: |
+      apiVersion: apps/v1
       kind: StatefulSet
-      name: unifi-network
-    patch: |
-      - op: replace
-        path: /spec/template/spec/containers/0/env/0/value
-        value: unifi-postgres-rw
-      - op: replace
-        path: /spec/template/spec/containers/0/env/1/valueFrom/secretKeyRef/name
-        value: unifi-postgres-app
+      metadata:
+        name: unifi-network
+      spec:
+        template:
+          spec:
+            containers:
+              - name: network
+                env:
+                  - name: UNIFI_POSTGRESQL_HOST
+                    value: unifi-postgres-rw
+                  - name: UNIFI_POSTGRESQL_ADMIN_PASSWORD
+                    valueFrom:
+                      secretKeyRef:
+                        name: unifi-postgres-app

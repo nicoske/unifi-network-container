@@ -12,7 +12,9 @@ trap 'docker rm -fv unifi-k3s >/dev/null' EXIT
 docker run -d --name unifi-k3s --privileged --tmpfs /run --tmpfs /var/run \
   "$k3s" server --disable traefik,metrics-server,servicelb >/dev/null
 until grep -q ' Ready' <<<"$($KUBECTL get nodes 2>/dev/null)"; do sleep 2; done
-docker save unifi-network:local | docker exec -i unifi-k3s ctr -n k8s.io images import -
+image=$(sed -nE 's/.*image: (ghcr[^ ]+).*/\1/p' kubernetes/base/network.yaml)
+docker tag unifi-network:local "$image"
+docker save "$image" | docker exec -i unifi-k3s ctr -n k8s.io images import -
 
 $KUBECTL create namespace unifi
 $KUBECTL label namespace unifi pod-security.kubernetes.io/enforce=restricted

@@ -1,0 +1,30 @@
+name: Bug
+description: Something in the container does not work
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes: { label: Image version }
+    validations: { required: true }
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Docker Compose, Kubernetes, Other]
+    validations: { required: true }
+  - type: dropdown
+    id: origin
+    attributes:
+      label: Installation
+      options: [New, Backup restored from Network 10, Data directory of Network 10, Upgrade from another version of this image]
+    validations: { required: true }
+  - type: textarea
+    id: problem
+    attributes: { label: What happens, and what did you expect? }
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Container log from the start. Remove passwords and public addresses.
+      render: text

@@ -19,6 +19,8 @@ browser ── 8443 ────────────────────
 
 **Ubiquiti does not support this setup.** It ships Network 11 for UniFi OS only. The application still has a standalone mode, and this image uses it.
 
+**Not tested with physical devices.** Adoption is tested with an emulated switch, and the move from Network 10.6 with a backup of a real installation.
+
 ## Not included
 
 These need UniFi OS (`unifi-core` and its companion services):

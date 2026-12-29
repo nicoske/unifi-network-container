@@ -4,7 +4,3 @@ resources:
   - mongodb.yaml
   - network.yaml
   - services.yaml
-images:
-  - name: unifi-network
-    newName: unifi-network
-    newTag: local

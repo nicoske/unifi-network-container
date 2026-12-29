@@ -2,20 +2,19 @@
 FROM postgres:18-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc AS postgres
 FROM eclipse-temurin:25-jre-noble@sha256:e1f573688f5faf6da5726c0edc3a52bfd8b160f512532ba3aa5a37a79d5c9ffb AS java
 
-FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS network
+FROM --platform=$BUILDPLATFORM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS network
+SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 ARG UNIFI_VERSION=11.1.65-38186-1
 ARG UNIFI_SHA256=33b57f459134cea86f0f5771aeed8ad4a791d828bd397239cbcec0c08100137d
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl jq
-RUN set -eu; \
-  feed="https://fw-update.ubnt.com/api/firmware?filter=eq~~product~~unifi&filter=eq~~platform~~uos-deb13-amd64&filter=eq~~channel~~release"; \
+RUN feed="https://fw-update.ubnt.com/api/firmware?filter=eq~~product~~unifi&filter=eq~~platform~~uos-deb13-amd64&filter=eq~~channel~~release"; \
   url=$(curl -fsS --retry 3 "$feed&filter=eq~~version~~v$UNIFI_VERSION" | jq -er '._embedded.firmware[0]._links.data.href'); \
   curl -fsS --retry 3 -o /unifi.deb "$url"; \
   echo "$UNIFI_SHA256  /unifi.deb" | sha256sum -c -; \
   test "$(dpkg-deb -f /unifi.deb Architecture)" = all; \
   dpkg-deb -x /unifi.deb /out
 COPY web/login.html /out/usr/lib/unifi/webapps/ROOT/app-unifi/login.html
-RUN set -eu; \
-  rules=/out/usr/lib/unifi/webapps/ROOT/WEB-INF/urlrewrite.xml; \
+RUN rules=/out/usr/lib/unifi/webapps/ROOT/WEB-INF/urlrewrite.xml; \
   sed -i '0,/<urlrewrite>/s||<urlrewrite><rule><from>^/manage/account/login$</from><to last="true">/app-unifi/login.html</to></rule>|' "$rules"; \
   grep -q '/app-unifi/login.html' "$rules"
 

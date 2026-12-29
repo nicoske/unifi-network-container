@@ -3,10 +3,6 @@ set -euo pipefail
 
 cd /usr/lib/unifi
 
-if [[ -n ${UNIFI_POSTGRESQL_ADMIN_PASSWORD_FILE:-} ]]; then
-  UNIFI_POSTGRESQL_ADMIN_PASSWORD=$(<"$UNIFI_POSTGRESQL_ADMIN_PASSWORD_FILE")
-  export UNIFI_POSTGRESQL_ADMIN_PASSWORD
-fi
 : "${UNIFI_POSTGRESQL_HOST:?is required}" "${UNIFI_POSTGRESQL_ADMIN_PASSWORD:?is required}"
 
 until pg_isready -q -h "$UNIFI_POSTGRESQL_HOST" -p "$UNIFI_POSTGRESQL_PORT"; do
